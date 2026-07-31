@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VilaTaxi - Painel Administrativo</title>
+    
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Remixicon -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+    <!-- Firebase SDK (Compat v9) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #233A35;
+            --primary-hover: #1A2C28;
+            --accent: #F8D85B;
+            --success: #00875A;
+            --danger: #E53935;
+            --warning: #FB8C00;
+            --bg-body: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text-main: #1F1F24;
+            --text-muted: #8E8E93;
+            --border-color: #E5E5EA;
+            --sidebar-width: 260px;
+            --font-poppins: 'Poppins', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-poppins);
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ================= AUTH OVERLAY ================= */
+        #login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(35, 58, 53, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            backdrop-filter: blur(8px);
+        }
+
+        .login-card {
+            background: #FFFFFF;
+            padding: 40px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            text-align: center;
+        }
+
+        .login-card .brand-logo {
+            width: 60px;
+            height: 60px;
+            background: var(--primary);
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            color: var(--accent);
+            font-size: 32px;
+        }
+
+        .login-card h2 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .login-card p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .input-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-box i {
+            position: absolute;
+            left: 14px;
+            color: var(--text-muted);
+            font-size: 18px;
+        }
+
+        .input-box input {
+            width: 100%;
+            padding: 12px 14px 12px 42px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(35, 58, 53, 0.1);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 8px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .error-alert {
+            background: #FFEBEE;
+            color: var(--danger);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-bottom: 16px;
+            display: none;
+            text-align: left;
+        }
+
+        /* ================= LAYOUT PRINCIPAL ================= */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px 24px 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            color: var(--accent);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1.2;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .nav-menu {
+            list-style: none;
+            margin-top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-item a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .nav-item a:hover, .nav-item.active a {
+            background: rgba(35, 58, 53, 0.08);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .nav-item.active a i {
+            color: var(--primary);
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: var(--bg-body);
+            border-radius: 12px;
+        }
+
+        .admin-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .admin-avatar {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            color: #FFF;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .admin-details h4 {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .admin-details p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .btn-logout {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+        }
+
+        .btn-logout:hover {
+            background: rgba(229, 57, 53, 0.1);
+        }
+
+        /* ================= MAIN CONTENT ================= */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            height: 70px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+
+        .header-title h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 135, 90, 0.1);
+            color: var(--success);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        /* ================= SEÇÃO: CHAT SUPORTE ================= */
+        .chat-container {
+            display: flex;
+            height: calc(100vh - 120px);
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .chat-sidebar {
+            width: 320px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-tab-selector {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            background: #FAFAFA;
+        }
+
+        .chat-tab {
+            flex: 1;
+            padding: 14px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .chat-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            background: var(--card-bg);
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .chat-item:hover, .chat-item.active {
+            background: rgba(35, 58, 53, 0.04);
+        }
+
+        .chat-item-avatar {
+            width: 42px;
+            height: 42px;
+            background: #E8ECEB;
+            color: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            position: relative;
+        }
+
+        .chat-item-info {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .chat-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .chat-item-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-item-time {
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .chat-item-preview {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #FAFAFA;
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg-bubble {
+            max-width: 65%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 13.5px;
+            line-height: 1.4;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .msg-bubble.user {
+            align-self: flex-start;
+            background: #FFFFFF;
+            color: var(--text-main);
+            border-bottom-left-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .msg-bubble.admin {
+            align-self: flex-end;
+            background: var(--primary);
+            color: #FFFFFF;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-time {
+            font-size: 10px;
+            margin-top: 4px;
+            display: block;
+            text-align: right;
+            opacity: 0.7;
+        }
+
+        .chat-input-area {
+            padding: 16px 24px;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            outline: none;
+            font-size: 14px;
+            background: #F5F7FA;
+        }
+
+        .chat-input-area input:focus {
+            border-color: var(--primary);
+            background: #FFF;
+        }
+
+        .btn-send {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #FFF;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: transform 0.1s;
+        }
+
+        .btn-send:active {
+            transform: scale(0.92);
+        }
+
+        /* ================= CARDS MÉTRICAS ================= */
+        .grid-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .metric-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* ================= TABELAS ================= */
+        .data-table-container {
+            background: var(--card-bg);
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: #FAFAFA;
+            padding: 14px 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 14px 20px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .empty-state {
+            padding: 40px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 12px;
+            color: var(--border-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- OVERLAY DE LOGIN / AUTH -->
+    <div id="login-overlay">
+        <div class="login-card">
+            <div class="brand-logo">
+                <i class="ri-taxi-fill"></i>
+            </div>
+            <h2>VilaTaxi Admin</h2>
+            <p>Acesse o centro de controle com a sua conta restrita.</p>
+            
+            <div class="error-alert" id="login-error"></div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label>E-mail Corporativo</label>
+                    <div class="input-box">
+                        <i class="ri-mail-line"></i>
+                        <input type="email" id="email" placeholder="admin@vilataxi.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Palavra-passe</label>
+                    <div class="input-box">
+                        <i class="ri-lock-line"></i>
+                        <input type="password" id="password" placeholder="••••••••" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Entrar no Dashboard</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SIDEBAR DE NAVEGAÇÃO -->
+    <aside class="sidebar">
+        <div>
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="ri-taxi-fill"></i>
+                </div>
+                <div>
+                    <div class="brand-title">VilaTaxi</div>
+                    <div class="brand-subtitle">Gestão & Suporte</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li class="nav-item active" onclick="switchMainTab('visao-geral', this)">
+                    <a href="#"><i class="ri-dashboard-line"></i> Visão Geral</a>
+                </li>
+                <li class="nav-item" onclick="switchMainTab('suporte', this)">
+                    <a href="#"><i class="ri-customer-service-2-line"></i> Atendimento Suporte</a>
+                </li>
+                <li class="nav-item" onclick="switchMainTab('denuncias', this)">
+                    <a href="#"><i class="ri-alert-line"></i> Denúncias</a>
+                </li>
+                <li class="nav-item" onclick="switchMainTab('usuarios', this)">
+                    <a href="#"><i class="ri-user-line"></i> Passageiros</a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="admin-profile">
+            <div class="admin-info">
+                <div class="admin-avatar" id="admin-avatar-char">A</div>
+                <div class="admin-details">
+                    <h4 id="admin-email-display">Admin</h4>
+                    <p>Sessão Segura</p>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="logout()" title="Terminar Sessão">
+                <i class="ri-logout-box-r-line"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="main-wrapper">
+        <header>
+            <div class="header-title">
+                <h1 id="page-title">Visão Geral</h1>
+            </div>
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                <span>Painel Admin Online</span>
+            </div>
+        </header>
+
+        <div class="content-area">
+
+            <!-- ABA 1: VISÃO GERAL -->
+            <div id="tab-visao-geral" class="tab-content active">
+                <div class="grid-metrics">
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: rgba(35, 58, 53, 0.1); color: var(--primary);">
+                            <i class="ri-route-line"></i>
+                        </div>
+                        <div>
+                            <div class="metric-value" id="total-pedidos">0</div>
+                            <div class="metric-label">Viagens/Pedidos</div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: rgba(0, 135, 90, 0.1); color: var(--success);">
+                            <i class="ri-car-line"></i>
+                        </div>
+                        <div>
+                            <div class="metric-value" id="total-motoristas">0</div>
+                            <div class="metric-label">Motoristas Registados</div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: rgba(251, 140, 0, 0.1); color: var(--warning);">
+                            <i class="ri-user-follow-line"></i>
+                        </div>
+                        <div>
+                            <div class="metric-value" id="total-passageiros">0</div>
+                            <div class="metric-label">Passageiros</div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: rgba(229, 57, 53, 0.1); color: var(--danger);">
+                            <i class="ri-alarm-warning-line"></i>
+                        </div>
+                        <div>
+                            <div class="metric-value" id="total-denuncias">0</div>
+                            <div class="metric-label">Denúncias Ativas</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <div style="padding: 16px 20px; font-weight: 600; border-bottom: 1px solid var(--border-color);">
+                        Status de Conexão das Regras
+                    </div>
+                    <div style="padding: 20px; font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+                        <p>✓ Leitura da coleção de <b>Passageiros</b> e <b>Pedidos</b> autorizada para UID Admin.</p>
+                        <p>✓ Acesso bilateral aos chats de <b>Suporte Passageiros</b> e <b>Suporte Motoristas</b> ativado.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 2: CENTRO DE SUPORTE REALTIME -->
+            <div id="tab-suporte" class="tab-content">
+                <div class="chat-container">
+                    <div class="chat-sidebar">
+                        <div class="chat-tab-selector">
+                            <div class="chat-tab active" id="tab-btn-passageiros" onclick="switchSupportCategory('passageiros')">
+                                Passageiros
+                            </div>
+                            <div class="chat-tab" id="tab-btn-motoristas" onclick="switchSupportCategory('motoristas')">
+                                Motoristas
+                            </div>
+                        </div>
+                        <div class="chat-list" id="chat-list-items">
+                            <!-- Lista carregada via Firebase -->
+                        </div>
+                    </div>
+
+                    <div class="chat-main">
+                        <div class="chat-header" id="chat-active-header">
+                            <div class="chat-item-avatar">
+                                <i class="ri-user-speech-line"></i>
+                            </div>
+                            <div>
+                                <h3 style="font-size: 14px; font-weight: 600;" id="active-chat-user-name">Selecione uma conversa</h3>
+                                <p style="font-size: 11px; color: var(--text-muted);" id="active-chat-user-uid">Nenhum utilizador selecionado</p>
+                            </div>
+                        </div>
+
+                        <div class="chat-messages" id="chat-messages-container">
+                            <div class="empty-state">
+                                <i class="ri-chat-history-line"></i>
+                                <p>Clique em um atendimento à esquerda para iniciar o diálogo.</p>
+                            </div>
+                        </div>
+
+                        <div class="chat-input-area">
+                            <input type="text" id="chat-reply-input" placeholder="Escreva a resposta para o utilizador..." disabled onkeypress="handleKeyPress(event)">
+                            <button class="btn-send" id="btn-send-msg" onclick="sendAdminReply()" disabled>
+                                <i class="ri-send-plane-2-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 3: DENÚNCIAS -->
+            <div id="tab-denuncias" class="tab-content">
+                <div class="data-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID Denúncia</th>
+                                <th>Detalhes / Conteúdo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-denuncias-body">
+                            <tr>
+                                <td colspan="2" class="empty-state">Carregando denúncias...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ABA 4: PASSAGEIROS -->
+            <div id="tab-usuarios" class="tab-content">
+                <div class="data-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>UID</th>
+                                <th>Nome</th>
+                                <th>Telefone / Detalhes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-usuarios-body">
+                            <tr>
+                                <td colspan="3" class="empty-state">Carregando lista de passageiros...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURAÇÃO DO FIREBASE (Substitua pelas suas credenciais reais do Console Firebase)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDXjOY62Vj9Fmoyb6F2mUE9cIFrqRg45gc",
+            authDomain: "vilataxi-b4b87.firebaseapp.com",
+            databaseURL: "https://vilataxi-b4b87-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "vilataxi-b4b87",
+            storageBucket: "vilataxi-b4b87.firebasestorage.app",
+            messagingSenderId: "843277939721",
+            appId: "1:843277939721:web:1c161029887dba876eb4d8"
+        };
+
+        // UIDs AUTORIZADOS CONFORME REGRAS DE SEGURANÇA
+        const ALLOWED_ADMIN_UIDS = [
+            "bM0VVI6qstNEOQWn2AmAdHTSkkm1",
+            "3qUOVYkKEPOSBjmVzeoV1zv6Iin2"
+        ];
+
+        // Inicializa Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        // Estado do App
+        let currentSupportCategory = 'passageiros'; // 'passageiros' ou 'motoristas'
+        let activeChatUid = null;
+        let messagesListener = null;
+
+        // AUTHENTICATION LISTENER
+        auth.onAuthStateChanged((user) => {
+            const overlay = document.getElementById('login-overlay');
+            const errorAlert = document.getElementById('login-error');
+
+            if (user) {
+                if (ALLOWED_ADMIN_UIDS.includes(user.uid)) {
+                    overlay.style.display = 'none';
+                    document.getElementById('admin-email-display').innerText = user.email || 'Admin';
+                    document.getElementById('admin-avatar-char').innerText = (user.email || 'A').charAt(0).toUpperCase();
+                    
+                    // Inicializa os escutadores do Dashboard
+                    loadDashboardMetrics();
+                    loadSupportList();
+                } else {
+                    // UID não autorizado pelas regras
+                    auth.signOut();
+                    errorAlert.style.display = 'block';
+                    errorAlert.innerText = "Acesso Negado: Sua conta (" + user.uid + ") não tem privilégios de administrador.";
+                    overlay.style.display = 'flex';
+                }
+            } else {
+                overlay.style.display = 'flex';
+            }
+        });
+
+        // FORM LOGIN
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+            const errorAlert = document.getElementById('login-error');
+            errorAlert.style.display = 'none';
+
+            auth.signInWithEmailAndPassword(email, pass).catch((err) => {
+                errorAlert.style.display = 'block';
+                errorAlert.innerText = "Falha no login: " + err.message;
+            });
+        });
+
+        function logout() {
+            auth.signOut();
+        }
+
+        // ALTERNÂNCIA DE ABAS
+        function switchMainTab(tabId, element) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+
+            const titles = {
+                'visao-geral': 'Visão Geral',
+                'suporte': 'Centro de Atendimento ao Cliente',
+                'denuncias': 'Relatório de Denúncias',
+                'usuarios': 'Gestão de Passageiros'
+            };
+            document.getElementById('page-title').innerText = titles[tabId];
+
+            if (tabId === 'denuncias') loadDenuncias();
+            if (tabId === 'usuarios') loadUsuarios();
+        }
+
+        // CARREGAR MÉTRICAS
+        function loadDashboardMetrics() {
+            db.ref('pedidos').on('value', snap => {
+                document.getElementById('total-pedidos').innerText = snap.exists() ? snap.numChildren() : 0;
+            });
+            db.ref('motoristas').on('value', snap => {
+                document.getElementById('total-motoristas').innerText = snap.exists() ? snap.numChildren() : 0;
+            });
+            db.ref('usuarios').on('value', snap => {
+                document.getElementById('total-passageiros').innerText = snap.exists() ? snap.numChildren() : 0;
+            });
+            db.ref('denuncias').on('value', snap => {
+                document.getElementById('total-denuncias').innerText = snap.exists() ? snap.numChildren() : 0;
+            });
+        }
+
+        // GERENCIADOR DE SUPORTE (REALTIME)
+        function switchSupportCategory(category) {
+            currentSupportCategory = category;
+            document.getElementById('tab-btn-passageiros').classList.toggle('active', category === 'passageiros');
+            document.getElementById('tab-btn-motoristas').classList.toggle('active', category === 'motoristas');
+            
+            // Limpa chat ativo ao trocar de categoria
+            activeChatUid = null;
+            document.getElementById('chat-messages-container').innerHTML = `
+                <div class="empty-state">
+                    <i class="ri-chat-history-line"></i>
+                    <p>Clique em um atendimento à esquerda para iniciar o diálogo.</p>
+                </div>`;
+            document.getElementById('chat-reply-input').disabled = true;
+            document.getElementById('btn-send-msg').disabled = true;
+            document.getElementById('active-chat-user-name').innerText = "Selecione uma conversa";
+            document.getElementById('active-chat-user-uid').innerText = "Nenhum utilizador selecionado";
+
+            loadSupportList();
+        }
+
+        function loadSupportList() {
+            const path = currentSupportCategory === 'passageiros' ? 'suporte_chats' : 'suporte_motoristas';
+            const chatListContainer = document.getElementById('chat-list-items');
+
+            db.ref(path).on('value', (snapshot) => {
+                chatListContainer.innerHTML = '';
+
+                if (!snapshot.exists()) {
+                    chatListContainer.innerHTML = `<div class="empty-state" style="padding:20px;"><p>Nenhum chamado aberto.</p></div>`;
+                    return;
+                }
+
+                snapshot.forEach((childSnap) => {
+                    const uid = childSnap.key;
+                    const info = childSnap.child('info').val() || {};
+                    const lastMsg = info.ultimaMensagem || 'Sem mensagens';
+                    const time = info.ultimaAtualizacao ? new Date(info.ultimaAtualizacao).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '';
+
+                    const item = document.createElement('div');
+                    item.className = `chat-item ${activeChatUid === uid ? 'active' : ''}`;
+                    item.onclick = () => openChatThread(uid);
+
+                    item.innerHTML = `
+                        <div class="chat-item-avatar">
+                            <i class="${currentSupportCategory === 'passageiros' ? 'ri-user-3-line' : 'ri-steering-2-line'}"></i>
+                        </div>
+                        <div class="chat-item-info">
+                            <div class="chat-item-header">
+                                <span class="chat-item-name">${uid.substring(0, 10)}...</span>
+                                <span class="chat-item-time">${time}</span>
+                            </div>
+                            <div class="chat-item-preview">${lastMsg}</div>
+                        </div>
+                    `;
+                    chatListContainer.appendChild(item);
+                });
+            });
+        }
+
+        function openChatThread(uid) {
+            activeChatUid = uid;
+            
+            // Atualiza destaque da lista
+            document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+
+            document.getElementById('active-chat-user-name').innerText = (currentSupportCategory === 'passageiros' ? 'Passageiro: ' : 'Motorista: ') + uid.substring(0, 12) + '...';
+            document.getElementById('active-chat-user-uid').innerText = "UID: " + uid;
+            document.getElementById('chat-reply-input').disabled = false;
+            document.getElementById('btn-send-msg').disabled = false;
+
+            const path = (currentSupportCategory === 'passageiros' ? 'suporte_chats/' : 'suporte_motoristas/') + uid + '/mensagens';
+
+            // Desconecta listener anterior
+            if (messagesListener) messagesListener.off();
+
+            const messagesContainer = document.getElementById('chat-messages-container');
+            messagesListener = db.ref(path);
+
+            messagesListener.on('value', (snapshot) => {
+                messagesContainer.innerHTML = '';
+                if (!snapshot.exists()) {
+                    messagesContainer.innerHTML = `<div class="empty-state"><p>Nenhuma mensagem nesta conversa.</p></div>`;
+                    return;
+                }
+
+                snapshot.forEach((msgSnap) => {
+                    const msg = msgSnap.val();
+                    const isAdmin = msg.deAdmin === true;
+                    
+                    const bubble = document.createElement('div');
+                    bubble.className = `msg-bubble ${isAdmin ? 'admin' : 'user'}`;
+                    bubble.innerHTML = `
+                        <div>${msg.texto || ''}</div>
+                        <span class="msg-time">${msg.hora || ''} ${isAdmin ? '✓✓' : ''}</span>
+                    `;
+                    messagesContainer.appendChild(bubble);
+                });
+
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            });
+        }
+
+        function sendAdminReply() {
+            const input = document.getElementById('chat-reply-input');
+            const text = input.value.trim();
+
+            if (!text || !activeChatUid) return;
+
+            const basePath = (currentSupportCategory === 'passageiros' ? 'suporte_chats/' : 'suporte_motoristas/') + activeChatUid;
+            const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const msgData = {
+                texto: text,
+                hora: hora,
+                deAdmin: true,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            const infoData = {
+                ultimaMensagem: text,
+                ultimaAtualizacao: firebase.database.ServerValue.TIMESTAMP,
+                uid: activeChatUid
+            };
+
+            input.value = '';
+
+            // Envia mensagem para o nó de mensagens e atualiza o resumo
+            db.ref(basePath + '/mensagens').push(msgData);
+            db.ref(basePath + '/info').update(infoData);
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendAdminReply();
+        }
+
+        // CARREGAR DENÚNCIAS
+        function loadDenuncias() {
+            const tbody = document.getElementById('table-denuncias-body');
+            db.ref('denuncias').once('value').then(snap => {
+                tbody.innerHTML = '';
+                if (!snap.exists()) {
+                    tbody.innerHTML = `<tr><td colspan="2" class="empty-state">Nenhuma denúncia registada.</td></tr>`;
+                    return;
+                }
+                snap.forEach(item => {
+                    const id = item.key;
+                    const val = JSON.stringify(item.val());
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><b>${id}</b></td>
+                            <td><pre style="font-size:11px;">${val}</pre></td>
+                        </tr>`;
+                });
+            });
+        }
+
+        // CARREGAR PASSAGEIROS
+        function loadUsuarios() {
+            const tbody = document.getElementById('table-usuarios-body');
+            db.ref('usuarios').once('value').then(snap => {
+                tbody.innerHTML = '';
+                if (!snap.exists()) {
+                    tbody.innerHTML = `<tr><td colspan="3" class="empty-state">Nenhum passageiro encontrado.</td></tr>`;
+                    return;
+                }
+                snap.forEach(item => {
+                    const uid = item.key;
+                    const u = item.val() || {};
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><code>${uid}</code></td>
+                            <td>${u.nome || u.name || 'N/A'}</td>
+                            <td>${u.telefone || u.phone || 'N/A'}</td>
+                        </tr>`;
+                });
+            });
+        }
+    </script>
+</body>
+</html>
